@@ -1,0 +1,3 @@
+*.tar.gz
+kernel/
+qcom-clang/
