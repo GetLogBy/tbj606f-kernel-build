@@ -2,12 +2,18 @@ name: Build TB-J606F 4.19.157 kernel (analysis)
 
 on:
   workflow_dispatch:
+    inputs:
+      run_kernel:
+        description: "Run the kernel build job (set false for payload-only builds)"
+        required: false
+        default: "true"
 
 permissions:
   contents: read
 
 jobs:
   kernel:
+    if: github.event.inputs.run_kernel != 'false'
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     env:
