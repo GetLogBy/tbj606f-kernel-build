@@ -134,3 +134,31 @@ jobs:
           name: tbj606f-kernel-4.19.157-analysis
           path: out/*
           if-no-files-found: error
+
+  payload:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout build repo
+        uses: actions/checkout@v4
+
+      - name: Setup Android NDK r27c
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+
+      - name: Build exploit preload.so
+        working-directory: exploit
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: make PROJECT=tbj606f -j"$(nproc)"
+
+      - name: Upload payload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tbj606f-preload
+          path: |
+            exploit/build/tbj606f/bin/preload.so
+            exploit/build/embed/su_daemon_aarch64_pie
+          if-no-files-found: error
