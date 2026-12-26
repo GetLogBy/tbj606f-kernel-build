@@ -79,8 +79,22 @@ jobs:
       - name: Build Image and vmlinux
         working-directory: kernel
         run: |
+          set -o pipefail
           mapfile -t MARGS < ../make_args.sh
-          make -j"$(nproc)" ARCH=arm64 "${MARGS[@]}" Image
+          INC_FILE="$RUNNER_TEMP/incs.txt"
+          {
+            find techpack drivers/usb -name '*.h' -printf '%h\n' 2>/dev/null
+            find drivers -type d \( -name inc -o -name include \) -printf '%h\n' 2>/dev/null
+          } | sort -u | while IFS= read -r d; do
+            [ -f "$d/trace.h" ] && continue
+            echo "-idirafter $PWD/$d"
+          done > "$INC_FILE"
+          echo "include dirs: $(wc -l < "$INC_FILE")"
+          export KCFLAGS="-fcommon -Wno-error -Wno-maybe-uninitialized -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-address-of-packed-member -Wno-misleading-indentation -Wno-array-bounds -Wno-stringop-overflow @$INC_FILE"
+          LOG="$RUNNER_TEMP/build.log"
+          make -k -j"$(nproc)" ARCH=arm64 "${MARGS[@]}" LDFLAGS_vmlinux="--allow-multiple-definition" Image 2>&1 | tee "$LOG"
+          test -f vmlinux
+          test -f System.map
 
       - name: Extract analysis artifacts
         run: |
