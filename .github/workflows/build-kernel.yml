@@ -76,6 +76,14 @@ jobs:
           done
           grep -E '^CONFIG_(FUTEX|FUTEX_PI|RT_MUTEXES|ASHMEM|CONFIGFS_FS|RANDOMIZE_BASE|ARM64_VA_BITS|LTO_NONE|MODULE_SIG_FORCE|STATIC_USERMODEHELPER|USER_NS|NF_TABLES|HZ)=' .config | tee ../config.key.txt
 
+      - name: Work around ld relocation overflow for .bss.rtic
+        working-directory: kernel
+        run: |
+          # ld 2.38 on ubuntu-22.04 rejects ADR_PREL_PG_HI21 to .bss.rtic
+          # (selinux_state). Move it back to normal .bss for this analysis build.
+          sed -i 's/#define __rticdata  __attribute__((section(".bss.rtic")))/#define __rticdata/' include/linux/init.h
+          grep -n "__rticdata" include/linux/init.h | head -3
+
       - name: Build Image and vmlinux
         working-directory: kernel
         run: |
