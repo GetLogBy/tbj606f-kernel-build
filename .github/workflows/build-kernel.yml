@@ -90,7 +90,7 @@ jobs:
             echo "-idirafter $PWD/$d"
           done > "$INC_FILE"
           echo "include dirs: $(wc -l < "$INC_FILE")"
-          export KCFLAGS="-fcommon -Wno-error -Wno-maybe-uninitialized -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-address-of-packed-member -Wno-misleading-indentation -Wno-array-bounds -Wno-stringop-overflow @$INC_FILE"
+          export KCFLAGS="-fcommon -Wno-error -Wno-unknown-warning-option -Wno-uninitialized @$INC_FILE"
           LOG="$RUNNER_TEMP/build.log"
           make -k -j"$(nproc)" ARCH=arm64 "${MARGS[@]}" LDFLAGS_vmlinux="--allow-multiple-definition" Image 2>&1 | tee "$LOG"
           test -f vmlinux
