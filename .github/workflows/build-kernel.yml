@@ -48,11 +48,25 @@ jobs:
         working-directory: kernel
         run: |
           cp ../config/tbj606f_defconfig arch/arm64/configs/tbj606f_defconfig
-          export CC="$QCOM_BIN/clang"
-          export CLANG_TRIPLE=aarch64-linux-gnu-
-          export CROSS_COMPILE=aarch64-linux-gnu-
-          make ARCH=arm64 tbj606f_defconfig
-          make ARCH=arm64 olddefconfig
+          export PATH="$QCOM_BIN:$PATH"
+          cat > ../make_args.sh <<EOF
+          CC=$QCOM_BIN/clang
+          CLANG_TRIPLE=aarch64-linux-gnu-
+          CROSS_COMPILE=aarch64-linux-gnu-
+          LD=aarch64-linux-gnu-ld
+          AR=aarch64-linux-gnu-ar
+          NM=aarch64-linux-gnu-nm
+          OBJCOPY=aarch64-linux-gnu-objcopy
+          OBJDUMP=aarch64-linux-gnu-objdump
+          READELF=aarch64-linux-gnu-readelf
+          OBJSIZE=aarch64-linux-gnu-size
+          STRIP=aarch64-linux-gnu-strip
+          HOSTCC=gcc
+          HOSTCXX=g++
+          EOF
+          mapfile -t MARGS < ../make_args.sh
+          make ARCH=arm64 "${MARGS[@]}" tbj606f_defconfig
+          make ARCH=arm64 "${MARGS[@]}" olddefconfig
           sha256sum .config | tee ../config.actual.sha256
           for opt in CONFIG_FUTEX=y CONFIG_FUTEX_PI=y CONFIG_RT_MUTEXES=y \
             CONFIG_ASHMEM=y CONFIG_CONFIGFS_FS=y CONFIG_RANDOMIZE_BASE=y \
@@ -64,10 +78,8 @@ jobs:
       - name: Build Image and vmlinux
         working-directory: kernel
         run: |
-          export CC="$QCOM_BIN/clang"
-          export CLANG_TRIPLE=aarch64-linux-gnu-
-          export CROSS_COMPILE=aarch64-linux-gnu-
-          make -j"$(nproc)" ARCH=arm64 Image
+          mapfile -t MARGS < ../make_args.sh
+          make -j"$(nproc)" ARCH=arm64 "${MARGS[@]}" Image
 
       - name: Extract analysis artifacts
         run: |
@@ -78,7 +90,7 @@ jobs:
           cp kernel/vmlinux out/vmlinux
           gzip -c kernel/vmlinux > out/vmlinux.gz
           for s in task_struct cred rt_mutex_waiter pipe_inode_info file_operations \
-                   configfs_buffer mm_struct page; do
+                   configfs_buffer mm_struct page selinux_state seccomp ctl_table nf_logger; do
             pahole -C "$s" out/vmlinux > "out/pahole_${s}.txt" 2>&1 || true
           done
           for fn in do_futex futex_wait_requeue_pi futex_requeue rt_mutex_start_proxy_lock \
