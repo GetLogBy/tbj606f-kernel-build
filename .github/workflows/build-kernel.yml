@@ -2,8 +2,6 @@ name: Build TB-J606F 4.19.157 kernel (analysis)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 
 permissions:
   contents: read
@@ -26,7 +24,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev make \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu python3 \
-            dwarves xz-utils
+            dwarves xz-utils libtinfo5 libncurses5 || true
+          if ! ldconfig -p | grep -q 'libtinfo.so.5'; then
+            sudo apt-get install -y libtinfo5 libncurses5
+          fi
 
       - name: Fetch kernel source at pinned commit
         run: |
